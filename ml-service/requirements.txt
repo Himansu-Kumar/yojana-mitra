@@ -3,7 +3,7 @@ uvicorn[standard]>=0.32
 python-multipart>=0.0.18
 pydantic>=2.12
 pydantic-settings>=2.6
-google-genai>=1.0
+httpx>=0.28          # Sarvam AI REST calls (also used by the FastAPI test client)
 pillow>=11.0
 
 # optional offline OCR fallback (also needs the Tesseract program installed on the machine)
@@ -11,4 +11,3 @@ pillow>=11.0
 
 # dev / tests
 pytest>=8.3
-httpx>=0.28

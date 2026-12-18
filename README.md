@@ -2,7 +2,6 @@
 
 **An AI welfare navigator.** Yojana Mitra finds the government schemes a citizen is eligible for, explains *why* (including "near misses"), reads their documents to fill in the profile, and answers questions by voice in Hindi or English.
 
-> Built for NITSHACKS 9.0 by Team Ethanol. Inspired by MySarkar by Team AKAASHVANI (MIT License, © 2025 Koustav Bera).
 
 ## What works today (prototype)
 
@@ -38,7 +37,7 @@ cd ml-service
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # then put your GEMINI_API_KEY in it
+cp .env.example .env        # then put your SARVAM_API_KEY in it
 uvicorn app.main:app --reload --port 8000
 ```
 Without the ML service the app still runs: the assistant answers with a simple list, and document reading shows a clear error.
@@ -54,13 +53,11 @@ cd ml-service && pytest          # ml-service
 ```
 client/      React + Vite + Tailwind      one folder per feature in src/features/
 server/      Express + MongoDB            one folder per module in src/modules/
-ml-service/  FastAPI (Gemini)             stateless; only the server calls it
+ml-service/  FastAPI (Sarvam AI)          stateless; only the server calls it
 data/        scheme seed data + rules
 channels/    IVR + WhatsApp (planned)
 docs/        API contract, architecture, decisions, build guide
 ```
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first PR.
 
 ## Disclaimer
 Yojana Mitra is not a government website. Scheme data in `data/schemes.json` was written by hand for the prototype and must be verified against official sources before use.

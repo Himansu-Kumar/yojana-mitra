@@ -13,4 +13,4 @@ app.include_router(planned.router)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "llm": "configured" if llm.is_configured() else "missing GEMINI_API_KEY"}
+    return {"status": "ok", "llm": "configured" if llm.is_configured() else "missing SARVAM_API_KEY"}

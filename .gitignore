@@ -29,3 +29,5 @@ Thumbs.db
 CLAUDE.md
 
 docs/
+.vite/
+implementation-plan/
