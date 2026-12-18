@@ -12,5 +12,17 @@ export const adminApi = {
   create: (data) => api("/schemes", { method: "POST", body: data }),
   update: (slug, data) => api(`/schemes/${slug}`, { method: "PUT", body: data }),
   remove: (slug) => api(`/schemes/${slug}`, { method: "DELETE" }),
+  draftRulesFromText: (eligibilityText) =>
+    api("/schemes/rules/draft", { method: "POST", body: { eligibilityText } }),
+  draftRules: (slug, eligibilityText) =>
+    api(`/schemes/${encodeURIComponent(slug)}/rules/draft`, {
+      method: "POST",
+      body: eligibilityText ? { eligibilityText } : {},
+    }),
+  approveRules: (slug, rules) =>
+    api(`/schemes/${encodeURIComponent(slug)}/rules/approve`, {
+      method: "POST",
+      body: rules ? { rules } : {},
+    }),
 };
 

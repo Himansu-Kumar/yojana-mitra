@@ -10,6 +10,9 @@ import {
   updateScheme,
   deactivateScheme,
   listAllSchemesForAdmin,
+  draftRulesFromText,
+  draftSchemeRules,
+  approveSchemeRules,
 } from "./scheme.service.js";
 import { schemeInputSchema, schemeUpdateSchema } from "./scheme.validation.js";
 
@@ -61,6 +64,30 @@ schemeRouter.put("/:slug", requireAuth, requireRole("official"), validate(scheme
 schemeRouter.delete("/:slug", requireAuth, requireRole("official"), async (req, res) => {
   const scheme = await deactivateScheme(req.params.slug);
   res.json({ scheme });
+});
+
+const draftFromTextSchema = z.object({
+  eligibilityText: z.string().trim().min(5, "Eligibility text must be at least 5 characters").max(8000),
+});
+
+const draftForSchemeSchema = z.object({
+  eligibilityText: z.string().trim().min(5).max(8000).optional(),
+});
+
+const approveRulesSchema = z.object({
+  rules: z.array(z.any()).optional(),
+});
+
+schemeRouter.post("/rules/draft", requireAuth, requireRole("official"), validate(draftFromTextSchema), async (req, res) => {
+  res.json(await draftRulesFromText(req.body.eligibilityText));
+});
+
+schemeRouter.post("/:slug/rules/draft", requireAuth, requireRole("official"), validate(draftForSchemeSchema), async (req, res) => {
+  res.json(await draftSchemeRules(req.params.slug, req.body.eligibilityText));
+});
+
+schemeRouter.post("/:slug/rules/approve", requireAuth, requireRole("official"), validate(approveRulesSchema), async (req, res) => {
+  res.json(await approveSchemeRules(req.params.slug, req.body.rules));
 });
 
 // Public scheme detail by slug

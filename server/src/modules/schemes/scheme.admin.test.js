@@ -1,12 +1,12 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { createApp } from "../../app.js";
 import { connectDB, disconnectDB } from "../../config/db.js";
 import { config } from "../../config/env.js";
 import { User } from "../users/user.model.js";
 import { Scheme } from "./scheme.model.js";
 import { signToken } from "../../middleware/auth.js";
+import { mlClient } from "../../clients/mlClient.js";
 
 let server;
 let baseUrl;
@@ -17,10 +17,6 @@ before(async () => {
   // Empty MONGO_URI starts mongodb-memory-server automatically
   process.env.MONGO_URI = "";
   config.mongoUri = "";
-  const winBinary = "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe";
-  if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(winBinary)) {
-    process.env.MONGOMS_SYSTEM_BINARY = winBinary;
-  }
   await connectDB();
   const app = createApp();
   await new Promise((resolve) => {
@@ -169,4 +165,78 @@ test("official DELETE /schemes/:slug soft-deactivates scheme and removes from pu
     false,
     "Deactivated scheme should not be in public list"
   );
+});
+
+test("official POST /schemes/:slug/rules/draft and /approve workflow", async () => {
+  const origExtract = mlClient.extractRules;
+  mlClient.extractRules = async () => ({
+    rules: [{ field: "occupation", op: "eq", value: "farmer", label: "Must be a farmer" }],
+  });
+  try {
+    const draftRes = await fetch(`${baseUrl}/schemes/odisha-farmer-support/rules/draft`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${officialToken}`,
+      },
+      body: JSON.stringify({ eligibilityText: "Only farmers in Odisha are eligible." }),
+    });
+    assert.equal(draftRes.status, 200);
+    const draftData = await draftRes.json();
+    assert.equal(draftData.rulesStatus, "draft");
+    assert.equal(draftData.rules.length, 1);
+    assert.equal(draftData.rules[0].field, "occupation");
+
+    const approveRes = await fetch(`${baseUrl}/schemes/odisha-farmer-support/rules/approve`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${officialToken}`,
+      },
+      body: JSON.stringify({}),
+    });
+    assert.equal(approveRes.status, 200);
+    const approveData = await approveRes.json();
+    assert.equal(approveData.rulesStatus, "approved");
+  } finally {
+    mlClient.extractRules = origExtract;
+  }
+});
+
+test("GET /schemes?q= uses semantic search when ML embedTexts is available and falls back when down", async () => {
+  await Scheme.create({
+    slug: "kisan-credit-test",
+    name: "Kisan Credit Card",
+    description: "Low-interest agriculture loan for farmers.",
+    isActive: true,
+    rulesStatus: "approved",
+  });
+
+  const origEmbed = mlClient.embedTexts;
+  mlClient.embedTexts = async (texts) => ({
+    vectors: texts.map((_, i) => (i === 0 ? [1, 0] : [0.9, 0])),
+  });
+  try {
+    const res = await fetch(`${baseUrl}/schemes?q=farmer+loan`);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.searchMode, "semantic");
+    assert.ok(data.items.some((s) => s.slug === "kisan-credit-test"));
+  } finally {
+    mlClient.embedTexts = origEmbed;
+  }
+
+  // Fallback when ML throws
+  mlClient.embedTexts = async () => {
+    throw new Error("ML down");
+  };
+  try {
+    const res = await fetch(`${baseUrl}/schemes?q=Kisan`);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.searchMode, "text");
+    assert.ok(data.items.some((s) => s.slug === "kisan-credit-test"));
+  } finally {
+    mlClient.embedTexts = origEmbed;
+  }
 });

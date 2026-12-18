@@ -26,6 +26,9 @@ export default function AdminSchemeEditPage() {
 
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [rulesStatus, setRulesStatus] = useState("approved");
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
 
@@ -79,6 +82,7 @@ export default function AdminSchemeEditPage() {
             isActive: scheme.isActive !== false,
           });
           setParsedRules(scheme.rules || []);
+          setRulesStatus(scheme.rulesStatus || "approved");
         })
         .catch(setError)
         .finally(() => setLoading(false));
@@ -180,6 +184,43 @@ export default function AdminSchemeEditPage() {
       setError(err);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDraftRules() {
+    if (!form.eligibilityText.trim()) {
+      setError({ message: "Please enter Original Eligibility Text before drafting rules with AI." });
+      return;
+    }
+    setDrafting(true);
+    setError(null);
+    setRulesParseError(null);
+    try {
+      const res = isNew
+        ? await adminApi.draftRulesFromText(form.eligibilityText)
+        : await adminApi.draftRules(slug, form.eligibilityText);
+      const rules = res.rules || [];
+      setForm((f) => ({ ...f, rulesJson: JSON.stringify(rules, null, 2) }));
+      setParsedRules(rules);
+      setRulesStatus(res.rulesStatus || "draft");
+    } catch (err) {
+      setError(err);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  async function handleApproveRules() {
+    if (isNew || rulesParseError) return;
+    setApproving(true);
+    setError(null);
+    try {
+      const res = await adminApi.approveRules(slug, parsedRules);
+      setRulesStatus(res.rulesStatus || "approved");
+    } catch (err) {
+      setError(err);
+    } finally {
+      setApproving(false);
     }
   }
 
@@ -361,7 +402,39 @@ export default function AdminSchemeEditPage() {
         </Card>
 
         <Card className="p-6 space-y-4">
-          <h2 className="text-base font-semibold text-ink">Eligibility Rules (JSON)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-ink">Eligibility Rules (JSON)</h2>
+              <span
+                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                  rulesStatus === "approved"
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {rulesStatus}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleDraftRules}
+                disabled={drafting || saving || !form.eligibilityText.trim()}
+              >
+                {drafting ? "Drafting…" : "Draft Rules with AI"}
+              </Button>
+              {!isNew && rulesStatus === "draft" && (
+                <Button
+                  type="button"
+                  onClick={handleApproveRules}
+                  disabled={approving || saving || Boolean(rulesParseError)}
+                >
+                  {approving ? "Approving…" : "Approve Rules"}
+                </Button>
+              )}
+            </div>
+          </div>
           <p className="text-xs text-muted">
             Format: array of rule objects with <code>field</code>, <code>op</code> (eq, in, lte, gte, between), <code>value</code>, and <code>label</code>.
           </p>

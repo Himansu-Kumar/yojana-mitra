@@ -10,18 +10,6 @@ def _planned(step: str):
     raise HTTPException(status_code=501, detail=f"Not built yet: {step} (see docs/build-guide.md)")
 
 
-@router.post("/search/embed")
-async def embed():
-    """Step 4: multilingual sentence embeddings for semantic search."""
-    _planned("Step 4, semantic search")
-
-
-@router.post("/rules/extract")
-async def extract_rules():
-    """Step 5: LLM converts eligibility text into JSON rules for admin review."""
-    _planned("Step 5, rule extractor")
-
-
 @router.post("/scam/check")
 async def scam_check():
     """Step 8: classify a message as genuine / suspicious."""
