@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createApp } from "../../app.js";
 import { connectDB, disconnectDB } from "../../config/db.js";
 import { config } from "../../config/env.js";
@@ -16,8 +17,9 @@ before(async () => {
   // Empty MONGO_URI starts mongodb-memory-server automatically
   process.env.MONGO_URI = "";
   config.mongoUri = "";
-  if (!process.env.MONGOMS_SYSTEM_BINARY) {
-    process.env.MONGOMS_SYSTEM_BINARY = "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe";
+  const winBinary = "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe";
+  if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(winBinary)) {
+    process.env.MONGOMS_SYSTEM_BINARY = winBinary;
   }
   await connectDB();
   const app = createApp();
