@@ -20,6 +20,17 @@ Return JSON: {{"answer": "<text>", "citations": ["<slug of each scheme you menti
 
 LANGUAGE_NAMES = {"en": "simple English", "hi": "simple Hindi written in Devanagari script"}
 
+# Sarvam constrains the reply to this shape
+REPLY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "citations": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["answer", "citations"],
+    "additionalProperties": False,
+}
+
 
 async def answer(req: ChatRequest) -> ChatResponse:
     schemes = [s.model_dump(exclude_none=True) for s in req.schemes]
@@ -33,8 +44,9 @@ async def answer(req: ChatRequest) -> ChatResponse:
     )
 
     data = await llm.generate_json(
-        contents=[prompt],
+        prompt=prompt,
         system=SYSTEM.format(language=LANGUAGE_NAMES[req.language]),
+        schema=REPLY_SCHEMA,
     )
 
     allowed = {s.slug for s in req.schemes}
