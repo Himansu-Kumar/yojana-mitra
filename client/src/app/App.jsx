@@ -10,6 +10,9 @@ import SchemesPage from "../features/schemes/SchemesPage.jsx";
 import SchemeDetailPage from "../features/schemes/SchemeDetailPage.jsx";
 import BenefitsPage from "../features/eligibility/BenefitsPage.jsx";
 import AssistantPage from "../features/assistant/AssistantPage.jsx";
+import DocumentsPage from "../features/documents/DocumentsPage.jsx";
+import ApplicationsPage from "../features/applications/ApplicationsPage.jsx";
+import ScamShieldPage from "../features/scam/ScamShieldPage.jsx";
 import AdminSchemesPage from "../features/admin/AdminSchemesPage.jsx";
 import AdminSchemeEditPage from "../features/admin/AdminSchemeEditPage.jsx";
 
@@ -28,7 +31,10 @@ export default function App() {
             <Route path="schemes/:slug" element={<SchemeDetailPage />} />
             <Route path="benefits" element={<RequireAuth><BenefitsPage /></RequireAuth>} />
             <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+            <Route path="documents" element={<RequireAuth><DocumentsPage /></RequireAuth>} />
+            <Route path="applications" element={<RequireAuth><ApplicationsPage /></RequireAuth>} />
             <Route path="assistant" element={<RequireAuth><AssistantPage /></RequireAuth>} />
+            <Route path="scam-shield" element={<ScamShieldPage />} />
             <Route
               path="admin/schemes"
               element={

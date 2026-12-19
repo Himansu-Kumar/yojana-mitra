@@ -54,4 +54,7 @@ export const mlClient = {
   /** @returns {Promise<{rules: Array}>} */
   extractRules: (eligibilityText) =>
     request("/rules/extract", { json: { eligibilityText }, timeoutMs: 45000 }),
+
+  /** @returns {Promise<{label: string, score: number, reasons: string[], advice: string}>} */
+  checkScam: (text) => request("/scam/check", { json: { text }, timeoutMs: 10000 }),
 };

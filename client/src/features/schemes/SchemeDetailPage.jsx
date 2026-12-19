@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { schemesApi } from "./api.js";
 import { eligibilityApi } from "../eligibility/api.js";
+import { documentsApi } from "../documents/api.js";
+import { applicationsApi } from "../applications/api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import StatusBadge from "../eligibility/StatusBadge.jsx";
 import ConditionList from "../eligibility/ConditionList.jsx";
@@ -10,9 +12,12 @@ import { useDocumentTitle } from "../../shared/lib/useDocumentTitle.js";
 
 export default function SchemeDetailPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [scheme, setScheme] = useState(null);
   const [result, setResult] = useState(null);
+  const [checklist, setChecklist] = useState(null);
+  const [tracking, setTracking] = useState(false);
   const [error, setError] = useState(null);
 
   useDocumentTitle(scheme?.name || "Scheme details");
@@ -20,9 +25,29 @@ export default function SchemeDetailPage() {
   useEffect(() => {
     setScheme(null);
     setResult(null);
+    setChecklist(null);
     schemesApi.get(slug).then((d) => setScheme(d.scheme)).catch(setError);
-    if (user) eligibilityApi.forScheme(slug).then((d) => setResult(d.result)).catch(() => {});
+    if (user) {
+      eligibilityApi.forScheme(slug).then((d) => setResult(d.result)).catch(() => {});
+      documentsApi.checklist(slug).then((d) => setChecklist(d.items)).catch(() => {});
+    }
   }, [slug, user]);
+
+  async function handleTrack() {
+    setTracking(true);
+    try {
+      await applicationsApi.create({ schemeSlug: slug });
+      navigate("/applications");
+    } catch (err) {
+      if (err.status === 409) {
+        navigate("/applications");
+      } else {
+        setError(err);
+      }
+    } finally {
+      setTracking(false);
+    }
+  }
 
   if (error) return <ErrorNote error={error} />;
   if (!scheme) return <Spinner />;
@@ -54,12 +79,28 @@ export default function SchemeDetailPage() {
 
         {scheme.documents?.length > 0 && (
           <Card className="mt-4 p-5">
-            <h2 className="font-semibold">Documents you'll need</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Documents you'll need</h2>
+              {user && (
+                <Link to="/documents" className="text-xs font-semibold text-brand-700 hover:underline">
+                  Manage vault →
+                </Link>
+              )}
+            </div>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {scheme.documents.map((d) => (
-                <li key={d} className="flex gap-2">
-                  <span className="text-muted">□</span>
-                  {d}
+              {(checklist || scheme.documents.map((name) => ({ name, present: false }))).map((item) => (
+                <li key={item.name} className="flex items-center justify-between gap-2">
+                  <span className="flex gap-2">
+                    <span className={item.present ? "text-emerald-700 font-bold" : "text-muted"}>
+                      {item.present ? "✓" : "□"}
+                    </span>
+                    <span className={item.present ? "text-ink" : ""}>{item.name}</span>
+                  </span>
+                  {user && (
+                    <span className={`text-xs ${item.present ? "text-emerald-700 font-medium" : "text-muted"}`}>
+                      {item.present ? `In vault${item.matchedDocument?.idLast4 ? ` (···${item.matchedDocument.idLast4})` : ""}` : "Missing"}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -70,6 +111,11 @@ export default function SchemeDetailPage() {
           {scheme.applyUrl && (
             <Button as="a" href={scheme.applyUrl} target="_blank" rel="noopener noreferrer">
               Apply on the official portal ↗
+            </Button>
+          )}
+          {user && (
+            <Button variant="secondary" onClick={handleTrack} disabled={tracking}>
+              {tracking ? "Adding…" : "Track application"}
             </Button>
           )}
           {user && (

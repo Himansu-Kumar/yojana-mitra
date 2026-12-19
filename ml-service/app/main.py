@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import chat, ocr, planned, rules, search
+from app.routers import chat, ocr, planned, rules, scam, search
 from app.services import llm
 
 app = FastAPI(title="Yojana Mitra ML service", version="0.1.0")
@@ -9,6 +9,7 @@ app = FastAPI(title="Yojana Mitra ML service", version="0.1.0")
 app.include_router(chat.router)
 app.include_router(ocr.router)
 app.include_router(rules.router)
+app.include_router(scam.router)
 app.include_router(search.router)
 app.include_router(planned.router)
 

@@ -5,7 +5,10 @@ import { useAuth } from "../features/auth/AuthContext.jsx";
 const NAV = [
   { to: "/benefits", label: "My benefits", auth: true },
   { to: "/schemes", label: "All schemes" },
+  { to: "/documents", label: "Documents", auth: true },
+  { to: "/applications", label: "Applications", auth: true },
   { to: "/assistant", label: "Ask Mitra", auth: true },
+  { to: "/scam-shield", label: "Scam Shield" },
   { to: "/profile", label: "Profile", auth: true },
   { to: "/admin/schemes", label: "Admin", auth: true, roles: ["official"] },
 ];

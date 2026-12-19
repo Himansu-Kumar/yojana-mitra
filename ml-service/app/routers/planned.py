@@ -10,12 +10,6 @@ def _planned(step: str):
     raise HTTPException(status_code=501, detail=f"Not built yet: {step} (see docs/build-guide.md)")
 
 
-@router.post("/scam/check")
-async def scam_check():
-    """Step 8: classify a message as genuine / suspicious."""
-    _planned("Step 8, Scam Shield")
-
-
 @router.post("/voice/stt")
 async def speech_to_text():
     """Step 6: server-side speech-to-text (Whisper / Bhashini) for IVR and WhatsApp voice notes."""
