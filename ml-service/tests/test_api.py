@@ -13,7 +13,7 @@ def test_health():
 
 
 def test_planned_endpoints_return_501():
-    assert client.post("/scam/check").status_code == 501
+    assert client.post("/voice/stt").status_code == 501
 
 
 def test_ocr_rejects_wrong_file_type():

@@ -22,13 +22,15 @@ function showValue(key, value) {
 }
 
 /** Upload or photograph a document; shows what was read; user confirms before it fills the form. */
-export default function DocumentScanner({ onApply }) {
+export default function DocumentScanner({ onApply, onSaved }) {
   const { user, setUser } = useAuth();
   const [consenting, setConsenting] = useState(false);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [savingVault, setSavingVault] = useState(false);
+  const [savedToVault, setSavedToVault] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -70,9 +72,37 @@ export default function DocumentScanner({ onApply }) {
   function pick(e) {
     const f = e.target.files?.[0];
     setResult(null);
+    setSavedToVault(false);
     setError(null);
     setFile(f || null);
     setPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+  }
+
+  async function saveToVault() {
+    if (!result) return;
+    setSavingVault(true);
+    setError(null);
+    try {
+      const docType = Object.keys(DOC_NAMES).includes(result.documentType) && result.documentType !== "unknown"
+        ? result.documentType
+        : "other";
+      const saved = await documentsApi.save({
+        documentType: docType,
+        label: DOC_NAMES[result.documentType] || titleCase(result.documentType || "Document"),
+        nameOnDocument: result.nameOnDocument,
+        idLast4: result.idLast4,
+        extractedFields: result.suggestions || {},
+        fileName: file?.name || null,
+        mimeType: file?.type || null,
+        confidence: result.confidence,
+      });
+      setSavedToVault(true);
+      onSaved?.(saved.document);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSavingVault(false);
+    }
   }
 
   async function read() {
@@ -134,13 +164,23 @@ export default function DocumentScanner({ onApply }) {
                   </div>
                 ))}
               </dl>
-              <Button className="mt-3 w-full" onClick={() => onApply(result.suggestions)}>
-                Use these details
-              </Button>
+              {onApply && (
+                <Button className="mt-3 w-full" onClick={() => onApply(result.suggestions)}>
+                  Use these details
+                </Button>
+              )}
             </>
           ) : (
             <p className="mt-2 text-sm text-muted">We couldn't read any profile details from this document. Try a clearer photo.</p>
           )}
+          <Button
+            variant="secondary"
+            className="mt-2 w-full"
+            onClick={saveToVault}
+            disabled={savingVault || savedToVault}
+          >
+            {savedToVault ? "Saved to Document Vault ✓" : savingVault ? "Saving…" : "Save to Document Vault"}
+          </Button>
         </div>
       )}
     </Card>

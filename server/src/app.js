@@ -10,6 +10,8 @@ import { schemeRouter } from "./modules/schemes/scheme.routes.js";
 import { eligibilityRouter } from "./modules/eligibility/eligibility.routes.js";
 import { chatRouter } from "./modules/chat/chat.routes.js";
 import { documentsRouter } from "./modules/documents/documents.routes.js";
+import { applicationsRouter } from "./modules/applications/applications.routes.js";
+import { scamRouter } from "./modules/scam/scam.routes.js";
 
 export function createApp() {
   const app = express();
@@ -33,6 +35,8 @@ export function createApp() {
   app.use("/api/eligibility", eligibilityRouter);
   app.use("/api/chat", chatRouter);
   app.use("/api/documents", documentsRouter);
+  app.use("/api/applications", applicationsRouter);
+  app.use("/api/scam", scamRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

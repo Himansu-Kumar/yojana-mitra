@@ -1,8 +1,17 @@
 import { Router } from "express";
 import multer from "multer";
+import { z } from "zod";
 import { requireAuth } from "../../middleware/auth.js";
+import { validate } from "../../middleware/validate.js";
 import { badRequest, forbidden } from "../../utils/httpError.js";
-import { extractProfileFromDocument } from "./documents.service.js";
+import { DOCUMENT_TYPES } from "./documents.model.js";
+import {
+  extractProfileFromDocument,
+  listUserDocuments,
+  saveUserDocument,
+  deleteUserDocument,
+  getSchemeDocumentChecklist,
+} from "./documents.service.js";
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
@@ -26,4 +35,35 @@ documentsRouter.post("/extract", requireAuth, upload.single("file"), async (req,
   res.json(await extractProfileFromDocument(req.file));
 });
 
-// Step 7 (Document Vault) will add: POST / (store), GET / (list), DELETE /:id
+const saveDocSchema = z.object({
+  documentType: z.enum(DOCUMENT_TYPES).default("other"),
+  label: z.string().trim().min(1, "Label is required").max(120),
+  nameOnDocument: z.string().trim().max(120).nullable().optional(),
+  idLast4: z
+    .string()
+    .trim()
+    .max(4, "Only the last 4 characters of an ID number may be stored")
+    .nullable()
+    .optional(),
+  extractedFields: z.record(z.string(), z.any()).optional(),
+  fileName: z.string().trim().max(200).nullable().optional(),
+  mimeType: z.string().trim().max(100).nullable().optional(),
+  confidence: z.number().min(0).max(1).nullable().optional(),
+});
+
+documentsRouter.get("/", requireAuth, async (req, res) => {
+  res.json(await listUserDocuments(req.user._id));
+});
+
+documentsRouter.post("/", requireAuth, validate(saveDocSchema), async (req, res) => {
+  const document = await saveUserDocument(req.user._id, req.body);
+  res.status(201).json({ document });
+});
+
+documentsRouter.delete("/:id", requireAuth, async (req, res) => {
+  res.json(await deleteUserDocument(req.user._id, req.params.id));
+});
+
+documentsRouter.get("/checklist/:slug", requireAuth, async (req, res) => {
+  res.json(await getSchemeDocumentChecklist(req.user._id, req.params.slug));
+});

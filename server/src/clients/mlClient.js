@@ -47,4 +47,14 @@ export const mlClient = {
     form.append("file", new Blob([buffer], { type: mimetype }), filename || "document");
     return request("/ocr/extract", { form, timeoutMs: 60000 });
   },
+
+  /** @returns {Promise<{vectors: number[][]}>} */
+  embedTexts: (texts) => request("/search/embed", { json: { texts }, timeoutMs: 10000 }),
+
+  /** @returns {Promise<{rules: Array}>} */
+  extractRules: (eligibilityText) =>
+    request("/rules/extract", { json: { eligibilityText }, timeoutMs: 45000 }),
+
+  /** @returns {Promise<{label: string, score: number, reasons: string[], advice: string}>} */
+  checkScam: (text) => request("/scam/check", { json: { text }, timeoutMs: 10000 }),
 };
